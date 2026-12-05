@@ -28,7 +28,7 @@ export async function cacheKey(inputs: KeyInputs): Promise<Request | undefined> 
     ["sign"],
   );
   const payload: JsonValue = [
-    "subscription-v12",
+    "subscription-v13",
     inputs.incoming.headers.get("user-agent"),
     JSON.stringify(inputs.config),
     inputs.upstream.url,
