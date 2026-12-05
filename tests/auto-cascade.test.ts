@@ -36,6 +36,12 @@ test("appends one automatic profile that measures complete cascades and blocks f
   if (automatic === undefined) {
     throw new Error("missing automatic profile");
   }
+  expect(
+    objects(automatic.inbounds).map((inbound) => object(inbound.sniffing)?.domainsExcluded),
+  ).toEqual([
+    ["full:h2.cftunnel.com", "full:quic.cftunnel.com"],
+    ["full:h2.cftunnel.com", "full:quic.cftunnel.com"],
+  ]);
   const outbounds = objects(automatic.outbounds);
   const routing = object(automatic.routing);
   const [balancer] = objects(routing?.balancers);

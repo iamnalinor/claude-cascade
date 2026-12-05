@@ -27,6 +27,8 @@ const TARGETS = [
 const ANTHROPIC_IPS = ["160.79.104.0/23", "153.61.224.0/22", "2607:6bc0::/48"];
 const RU_DOMAINS = ["geosite:category-ru", "domain:ru", "domain:su", "domain:xn--p1ai"];
 const SNIFF_FOR_ROUTING = ["http", "tls", "quic"];
+// Cloudflare Tunnel uses these TLS names with an IP discovered separately.
+const TUNNEL_SNI = ["full:h2.cftunnel.com", "full:quic.cftunnel.com"];
 const LOCAL_INBOUNDS = new Set(["dokodemo-door", "http", "mixed", "socks", "tunnel"]);
 const LOOPBACK_LISTEN = new Set(["127.0.0.1", "::1", "localhost"]);
 const PROFILE_FIELDS = new Set([
@@ -197,17 +199,21 @@ function localInbound(inbound: JsonObject): JsonObject {
 }
 
 function routingSniffing(sniffing: JsonObject): JsonObject {
-  for (const field of ["destOverride", "enabled", "ipsExcluded", "routeOnly"]) {
+  for (const field of ["destOverride", "domainsExcluded", "enabled", "ipsExcluded", "routeOnly"]) {
     assertExactKey(sniffing, field);
   }
   const existing = Array.isArray(sniffing.destOverride) ? sniffing.destOverride : [];
-  const { ipsExcluded } = sniffing;
+  const { domainsExcluded, ipsExcluded } = sniffing;
+  const excludedDomains = Array.isArray(domainsExcluded)
+    ? domainsExcluded
+    : (string(domainsExcluded)?.split(",") ?? []);
   const excluded = Array.isArray(ipsExcluded)
     ? ipsExcluded
     : [string(ipsExcluded)].filter((entry) => entry !== undefined);
   return {
     ...sniffing,
     destOverride: [...new Set([...existing, ...SNIFF_FOR_ROUTING])],
+    domainsExcluded: [...new Set([...excludedDomains, ...TUNNEL_SNI])],
     enabled: true,
     // Keep the original destination IP when TLS or QUIC exposes a different outer name.
     ipsExcluded: [...new Set([...excluded, ...ANTHROPIC_IPS])],
